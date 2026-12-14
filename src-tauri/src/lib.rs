@@ -53,6 +53,9 @@ fn drop_legacy_autostart() {
 #[cfg(not(windows))]
 fn drop_legacy_autostart() {}
 
+/// Passed by the launch-on-login entry only.
+const AUTOSTART_ARG: &str = "--autostart";
+
 /// Show + focus the window and tell the UI to reset to Add mode / focus Company.
 fn show_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -539,9 +542,11 @@ pub fn run() {
                 })
                 .build(),
         )
+        // The login entry carries AUTOSTART_ARG so setup can tell a login
+        // launch (stay in the tray) from one the user started (show the window).
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            Some(vec![]),
+            Some(vec![AUTOSTART_ARG]),
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -615,9 +620,13 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // First run with no webhook set: pop the window so the user can
-            // configure it. Otherwise stay hidden in the tray until summoned.
-            if first_run {
+            // Launched at login: stay hidden in the tray until summoned. Any
+            // other launch (Start menu, installer, relaunch after a quit) shows
+            // the window -- the tray icon is easy to miss in the overflow, and the
+            // window is skip-taskbar, so a hidden start looks like nothing
+            // happened. First run with no webhook set always shows it, to configure.
+            let from_login = std::env::args().any(|a| a == AUTOSTART_ARG);
+            if first_run || !from_login {
                 show_window(&handle);
             }
 
