@@ -263,6 +263,7 @@ body {
 
 /* ---------- NOTEPAD: line-numbered editor ---------- */
 .editor {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -289,6 +290,7 @@ body {
   filter: url(#rough);
 }
 .ta {
+  position: relative;   /* above .ink-layer */
   flex: 1 1 auto;
   min-width: 0;
   resize: none; border: none; outline: none;
@@ -319,6 +321,19 @@ body {
 .ta::placeholder { color: var(--ink-faint); }
 .ta::-webkit-scrollbar { width: 9px; height: 9px; }
 .ta::-webkit-scrollbar-thumb { background: rgba(27,27,25,.22); border-radius: 4px; }
+
+/* ---------- bold + highlight (painted behind the textarea, see marks.ts) ---------- */
+.ink-layer { position: absolute; overflow: hidden; pointer-events: none; }
+.ink-layer > .ink-text {   /* the textarea's own class, so it wraps the same */
+  height: auto; min-height: 0; overflow: visible;
+  white-space: pre-wrap; overflow-wrap: break-word;
+  color: transparent;
+  user-select: none; -webkit-user-select: none;
+  will-change: transform;
+}
+.ink-h { background: var(--hl); }
+/* An outline, not a font weight: it must not change the width of the letters. */
+.ink-b { color: var(--ink); -webkit-text-stroke: .8px currentColor; }
 
 /* ---------- DAILYS: past entries ---------- */
 .log {
@@ -363,6 +378,7 @@ body {
   filter: url(#rough);
 }
 .daily-ta {
+  position: relative;   /* above .ink-layer */
   height: 34vh; min-height: 70px;
   resize: none; border: none; outline: none; background: transparent;
   padding: 2px 4px;

@@ -29,6 +29,9 @@ Company │ Date Submitted │ Link │ Status
     `- [ ]` and Enter continues the list at the same indent; Enter on an empty
     item ends it; **Tab / Shift+Tab** nest and un-nest. Shift+Enter is a
     plain newline.
+  - **Bold and highlight** (Notes and Dailys): **Ctrl+B** and **Ctrl+H** toggle
+    the selection, or whatever you type next if nothing is selected. Dailys
+    files store them as `**bold**` and `==highlight==`.
   - **Sheet** — the internship quick-add (below).
   - **Dailys** — a writing log, one topic per tab. Type your thoughts, paste
     source links, **Ctrl+Enter** to log. Each topic is a plain Markdown file in
@@ -107,7 +110,8 @@ The installer lands in:
 src-tauri/target/release/bundle/nsis/Notepad+++_0.3.0_x64-setup.exe
 ```
 Double-click to install. It registers itself to launch on login (so the hotkey
-is always live) and to appear in the system tray.
+is always live) and to appear in the system tray. A login launch starts hidden
+in the tray; launching it yourself (Start menu, installer) opens the window.
 
 ### Why the GNU toolchain?
 To avoid the ~3–6 GB MSVC C++ Build Tools + Windows SDK download. Networking

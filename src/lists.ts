@@ -12,7 +12,7 @@ const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])( +)(\[[ xX]\] )?/;
 
 type Item = { indent: string; marker: string; gap: string; box: string; len: number };
 
-function parseItem(line: string): Item | null {
+export function parseItem(line: string): Item | null {
   const m = ITEM.exec(line);
   if (!m) return null;
   return { indent: m[1], marker: m[2], gap: m[3], box: m[4] ?? "", len: m[0].length };

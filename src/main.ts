@@ -6,13 +6,14 @@ import { listen } from "@tauri-apps/api/event";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { enableLists } from "./lists";
+import { Ink, appendInk, fromMarkdown, toMarkdown, type Mark } from "./marks";
 
 const appWindow = getCurrentWindow();
 
 type Config = { webhook_url: string; token: string; dailys_dir: string };
 type Row = { row: number; company: string; date: string; link: string; status: string };
 type Tab = "notes" | "sheet" | "dailys" | "settings";
-type Note = { id: string; name: string; body: string };
+type Note = { id: string; name: string; body: string; marks?: Mark[] };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -163,8 +164,15 @@ function syncGutterScroll() {
 
 new ResizeObserver(updateGutter).observe(ta);
 
+// Before the input handler below, which saves the marks this has just updated.
+const noteInk = new Ink(ta, () => {
+  activeNote().marks = noteInk.marks;
+  persistSoon();
+});
+
 function loadActiveIntoEditor() {
   ta.value = activeNote().body;
+  noteInk.load(activeNote().marks);
   ta.scrollTop = 0;
   updateGutter();
 }
@@ -420,6 +428,7 @@ function beginRename(
 
 ta.addEventListener("input", () => {
   activeNote().body = ta.value;
+  activeNote().marks = noteInk.marks;
   updateGutter();
   persistSoon();
 });
@@ -434,7 +443,7 @@ ta.addEventListener("blur", persistNotes);
 // =====================================================================
 const LS_TOPIC = "np3.dailys.topic";
 const LS_DRAFTS = "np3.dailys.drafts";
-type DailyDraft = { text: string; src: string };
+type DailyDraft = { text: string; src: string; marks?: Mark[] };
 let topics: string[] = [];
 let activeTopic = "";
 let drafts: Record<string, DailyDraft> = {};
@@ -570,8 +579,9 @@ function renameTopic(tab: HTMLElement, from: string) {
 
 async function loadActiveTopic() {
   const topic = activeTopic;
-  const d = drafts[topic] ?? { text: "", src: "" };
+  const d: DailyDraft = drafts[topic] ?? { text: "", src: "" };
   dailyTa.value = d.text;
+  dailyInk.load(d.marks);
   dailySrc.value = d.src;
   updateWordCount();
   if (!topic) return renderLog("");
@@ -603,16 +613,16 @@ function parseEntries(md: string) {
 
 // Text with every http(s) link turned into something clickable. Built from
 // nodes, not innerHTML, since the file may have been edited by hand.
-function appendLinkified(el: HTMLElement, text: string) {
+function appendLinkified(el: HTMLElement, text: string, marks: Mark[]) {
   const re = /https?:\/\/[^\s<>"']+/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
     // Sentence punctuation right after a link is almost never part of it.
     const url = m[0].replace(/[.,;:!?)\]]+$/, "");
     const at = m.index ?? 0;
-    el.append(text.slice(last, at));
+    appendInk(el, text, marks, last, at);
     const a = document.createElement("a");
-    a.textContent = url;
+    appendInk(a, text, marks, at, at + url.length);
     a.title = url;
     a.addEventListener("click", (e) => {
       e.preventDefault();
@@ -621,7 +631,7 @@ function appendLinkified(el: HTMLElement, text: string) {
     el.append(a);
     last = at + url.length;
   }
-  el.append(text.slice(last));
+  appendInk(el, text, marks, last);
 }
 
 function renderLog(md: string) {
@@ -644,7 +654,8 @@ function renderLog(md: string) {
     hd.textContent = en.head;
     const body = document.createElement("div");
     body.className = "entry-body";
-    appendLinkified(body, en.body);
+    const { text, marks } = fromMarkdown(en.body);
+    appendLinkified(body, text, marks);
     div.append(hd, body);
     logEl.appendChild(div);
   }
@@ -664,7 +675,7 @@ function formatEntry(text: string, srcRaw: string) {
 
 async function logEntry() {
   if (logging) return;
-  const text = dailyTa.value.replace(/^\s*\n/, "").trimEnd();
+  const text = toMarkdown(dailyTa.value, dailyInk.marks).replace(/^\s*\n/, "").trimEnd();
   const src = dailySrc.value.trim();
   if (!text.trim()) {
     showFlash("write something first", "err");
@@ -672,6 +683,7 @@ async function logEntry() {
     return;
   }
   logging = true;
+  const words = countWords(dailyTa.value);
   const draftKey = activeTopic;
   try {
     let topic = activeTopic;
@@ -686,7 +698,6 @@ async function logEntry() {
     delete drafts[draftKey];
     delete drafts[topic];
     persistDrafts();
-    const words = countWords(text);
     showFlash(`logged ✓ — ${words} word${words === 1 ? "" : "s"}`, "ok");
     if (topic === activeTopic) await loadActiveTopic();
   } catch (e) {
@@ -698,11 +709,12 @@ async function logEntry() {
 }
 
 function saveDraftSoon() {
-  drafts[activeTopic] = { text: dailyTa.value, src: dailySrc.value };
+  drafts[activeTopic] = { text: dailyTa.value, src: dailySrc.value, marks: dailyInk.marks };
   clearTimeout(draftsTimer);
   draftsTimer = window.setTimeout(persistDrafts, 250);
 }
 
+const dailyInk = new Ink(dailyTa, saveDraftSoon);
 enableLists(dailyTa);
 dailyTa.addEventListener("input", () => {
   updateWordCount();
