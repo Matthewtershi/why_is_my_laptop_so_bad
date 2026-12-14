@@ -22,8 +22,25 @@ Company │ Date Submitted │ Link │ Status
     multiple named tabs you can add (`+`), rename (double-click, right-click,
     or `F2` — a new tab opens straight into its name field), and close
     (`×`). Notes persist in the WebView's `localStorage`, so closing/reopening
-    keeps everything.
+    keeps everything. Long lines wrap to the window; the gutter numbers real
+    lines only. Closing a note moves it to a trash (the bin icon in the tab
+    strip, last 50 kept) — **Ctrl+Shift+T** brings the most recent one back.
+  - **Lists** (Notes and Dailys): start a line with `-`, `*`, `1.` or
+    `- [ ]` and Enter continues the list at the same indent; Enter on an empty
+    item ends it; **Tab / Shift+Tab** nest and un-nest. Shift+Enter is a
+    plain newline.
+  - **Bold and highlight** (Notes and Dailys): **Ctrl+B** and **Ctrl+H** toggle
+    the selection, or whatever you type next if nothing is selected. Dailys
+    files store them as `**bold**` and `==highlight==`.
   - **Sheet** — the internship quick-add (below).
+  - **Dailys** — a writing log, one topic per tab. Type your thoughts, paste
+    source links, **Ctrl+Enter** to log. Each topic is a plain Markdown file in
+    `Documents\Notepad+++ Dailys\` (changeable in Settings — point it at a
+    Google Drive / OneDrive folder to sync). Entries are only ever appended,
+    under a `## yyyy-MM-dd (Day) HH:mm` heading; unsent drafts survive hiding
+    the window. Delete a topic by deleting its file ("open folder").
+- **Resizable:** drag any edge or the corner grip; the size is remembered.
+  Double-click the grip to reset to the default.
 - **No Google Cloud / OAuth:** writes through a ~15-line Apps Script web app.
 
 ---
@@ -93,7 +110,8 @@ The installer lands in:
 src-tauri/target/release/bundle/nsis/Notepad+++_0.3.0_x64-setup.exe
 ```
 Double-click to install. It registers itself to launch on login (so the hotkey
-is always live) and to appear in the system tray.
+is always live) and to appear in the system tray. A login launch starts hidden
+in the tray; launching it yourself (Start menu, installer) opens the window.
 
 ### Why the GNU toolchain?
 To avoid the ~3–6 GB MSVC C++ Build Tools + Windows SDK download. Networking
